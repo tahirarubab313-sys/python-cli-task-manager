@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CLI Task Manager: Terminal in the Browser</title>
+<meta name="claude:search" content="A command-line style task manager that runs inside a browser terminal. Type python task_manager.py for the menu-based app or python task_summary_analyzer.py for the progress report. Looks like a real terminal with a dark blue, purple and teal theme. Also known as a CLI to-do list.">
+<style>
+:root{--bg:#eef0ff;--bg3:#efe9ff;--bg2:#dff7f3;--ink:#16132e;--mute:#55597a;--line:#d6d9f2;--acc:#5b4bdb;--card:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1020;--bg3:#241a54;--bg2:#0b4a52;--ink:#e8eaf8;--mute:#a3a9cc;--line:#2c3260;--acc:#a78bfa;--card:#161a38;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1020;--bg3:#241a54;--bg2:#0b4a52;--ink:#e8eaf8;--mute:#a3a9cc;--line:#2c3260;--acc:#a78bfa;--card:#161a38;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(135deg,var(--bg),var(--bg3) 55%,var(--bg2));color:var(--ink);font:15px/1.5 "Segoe UI",Helvetica,Arial,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:20px 14px 36px}
+h1{margin:0;font-size:clamp(24px,5vw,34px);background:linear-gradient(90deg,#818cf8,#a78bfa,#2dd4bf);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mute);margin:4px 0 14px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.bar button{background:var(--card);color:var(--ink);border:1px solid var(--line);padding:8px 14px;border-radius:999px;font:13px Consolas,Menlo,monospace;cursor:pointer}
+.bar button:hover{border-color:var(--acc)}
+.term{background:#0a0e1f;border:1px solid #3b3f78;border-radius:14px;overflow:hidden;box-shadow:0 12px 40px rgba(20,10,60,.35)}
+.head{display:flex;align-items:center;gap:7px;padding:10px 14px;background:linear-gradient(90deg,#1e1b4b,#0f3d4a);color:#cbd5e1;font:12px Consolas,Menlo,monospace}
+.head i{width:11px;height:11px;border-radius:50%;display:inline-block}
+.head span{margin-left:8px}
+#out{height:min(62vh,560px);overflow:auto;padding:12px 14px;font:14px/1.45 Consolas,Menlo,"Courier New",monospace;color:#d7dcf5;white-space:pre-wrap;word-break:break-word}
+#out div.cmd{color:#5eead4}
+.line{display:flex;align-items:center;gap:0;padding:8px 14px 12px;font:14px Consolas,Menlo,monospace;border-top:1px solid #1e2350}
+#pr{color:#5eead4;white-space:pre}
+#inp{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font:inherit;caret-color:#5eead4}
+.hint{color:var(--mute);font-size:13px;margin-top:10px}
+footer{color:var(--mute);font-size:13px;margin-top:14px}footer a{color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>CLI Task Manager</h1>
+<p class="sub">The Python assignment, running as a real command-line app in your browser.</p>
+<div class="bar" id="bar">
+<button data-c="python task_manager.py">python task_manager.py</button>
+<button data-c="python task_summary_analyzer.py">python task_summary_analyzer.py</button>
+<button data-c="help">help</button>
+<button data-c="clear">clear</button>
+</div>
+<div class="term" id="term">
+<div class="head"><i style="background:#f87171"></i><i style="background:#fbbf24"></i><i style="background:#34d399"></i><span>tahira@project-studio: ~/python-cli-task-manager</span></div>
+<div id="out" aria-live="polite"></div>
+<div class="line"><span id="pr"></span><input id="inp" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Terminal input"></div>
+</div>
+<p class="hint">Tap a button above or type a command. While a program runs, type your answers and press Enter. Ctrl+C stops a program. Data lives in memory only, like the Python version.</p>
+<footer>Author: Tahira Rubab · GitHub: <a href="https://github.com/tahirarubab313-sys">tahirarubab313-sys</a> · Repository: <a href="https://github.com/tahirarubab313-sys/python-cli-task-manager">python-cli-task-manager</a> · Email: tahirarubab313@gmail.com</footer>
+</div>
+<script>
+/*PROGRAMS-START*/
+const CATS=["Study","Work","Personal","Health"],STAT=["Pending","Completed"];
+const tcase=s=>s.toLowerCase().replace(/\b\w/g,m=>m.toUpperCase());
+
+async function nonEmpty(p,f){
+  while(true){const v=(await ask(p)).trim();if(v!=="")return v;print(`Error: ${f} cannot be empty. Please try again.`)}
+}
+async function choose(label,opts){
+  while(true){
+    print(`Select ${label}:`);opts.forEach((o,i)=>print(`  ${i+1}. ${o}`));
+    const c=(await ask(`Enter ${label} (1-${opts.length} or name): `)).trim();
+    if(/^\d+$/.test(c)&&+c>=1&&+c<=opts.length)return opts[+c-1];
+    if(opts.includes(tcase(c)))return tcase(c);
+    print(`Error: Invalid ${label} selection. Please try again.`);
+  }
+}
+
+/* ---------- Program 1: task_manager.py ---------- */
+async function taskManager(){
+  const tasks=[];let next=1;
+  const findId=id=>tasks.find(t=>t.id===id)||null;
+  const show=t=>{print("-".repeat(40));print(`Task ID     : ${t.id}`);print(`Title       : ${t.title}`);
+    print(`Description : ${t.description}`);print(`Category    : ${t.category}`);print(`Status      : ${t.status}`)};
+  const readId=async()=>{const r=(await ask("Enter task ID: ")).trim();
+    if(!/^\d+$/.test(r)){print("Error: Task ID must be a positive whole number.");return null}return +r};
+  print("Welcome to the CLI Task Manager!");
+  while(true){
+    print("");print("========== CLI TASK MANAGER ==========");
+    ["1. Add a new task","2. Display all tasks","3. Search for a task","4. Update task status","5. Delete a task","6. Display tasks by category","7. Count tasks","8. Exit"].forEach(l=>print(l));
+    print("======================================");
+    const ch=(await ask("Enter your choice (1-8): ")).trim();
+    if(ch==="1"){
+      print("");print("--- Add a New Task ---");
+      const title=await nonEmpty("Enter task title: ","Task title");
+      const description=await nonEmpty("Enter task description: ","Task description");
+      const category=await choose("category",CATS);
+      const t={id:next,title,description,category,status:"Pending"};tasks.push(t);next++;
+      print(`Task added successfully! (Task ID: ${t.id})`);
+    }else if(ch==="2"){
+      print("");print("--- All Tasks ---");
+      if(!tasks.length){print("No tasks available. Add a task first.");continue}
+      tasks.forEach(show);print("-".repeat(40));
+    }else if(ch==="3"){
+      print("");print("--- Search for a Task ---");
+      const q=(await ask("Enter task ID or title to search: ")).trim();
+      if(q===""){print("Error: Search text cannot be empty.");continue}
+      const m=tasks.filter(t=>(/^\d+$/.test(q)&&t.id===+q)||t.title.toLowerCase().includes(q.toLowerCase()));
+      if(!m.length){print(`Task not found. No task matches '${q}'.`);continue}
+      print(`Found ${m.length} matching task(s):`);m.forEach(show);print("-".repeat(40));
+    }else if(ch==="4"){
+      print("");print("--- Update Task Status ---");
+      const id=await readId();if(id===null)continue;
+      const t=findId(id);if(!t){print(`Error: No task found with ID ${id}.`);continue}
+      print(`Current status of task ${id}: ${t.status}`);
+      t.status=await choose("status",STAT);print(`Status of task ${id} updated to ${t.status}.`);
+    }else if(ch==="5"){
+      print("");print("--- Delete a Task ---");
+      const id=await readId();if(id===null)continue;
+      const t=findId(id);if(!t){print(`Error: No task found with ID ${id}.`);continue}
+      tasks.splice(tasks.indexOf(t),1);print(`Task ${id} ('${t.title}') deleted successfully.`);
+    }else if(ch==="6"){
+      print("");print("--- Tasks by Category ---");
+      const c=await choose("category",CATS),f=tasks.filter(t=>t.category===c);
+      if(!f.length){print(`No tasks found in the ${c} category.`);continue}
+      print(`Tasks in the ${c} category:`);f.forEach(show);print("-".repeat(40));
+    }else if(ch==="7"){
+      const done=tasks.filter(t=>t.status==="Completed").length;
+      print("");print("--- Task Count ---");
+      print(`Total tasks     : ${tasks.length}`);print(`Pending tasks   : ${tasks.length-done}`);print(`Completed tasks : ${done}`);
+    }else if(ch==="8"){
+      print("Thank you for using the CLI Task Manager. Goodbye!");return;
+    }else print("Invalid menu choice. Please enter a number from 1 to 8.");
+  }
+}
+
+/* ---------- Program 2: task_summary_analyzer.py ---------- */
+async function analyzer(){
+  print("Welcome to the Task Summary and Progress Analyzer!");
+  let n;
+  while(true){const r=(await ask("How many tasks do you want to analyze? ")).trim();
+    if(/^\d+$/.test(r)){n=+r;break}print("Error: Please enter a whole number (0 or more).")}
+  const list=[];
+  for(let i=1;i<=n;i++){
+    print("");print(`--- Task ${i} ---`);
+    const title=await nonEmpty("Task title: ","Task title");
+    let category,status;
+    while(true){category=tcase((await ask(`Task category (${CATS.join("/")}): `)).trim());
+      if(CATS.includes(category))break;print(`Error: Invalid category. Choose from: ${CATS.join(", ")}.`)}
+    while(true){status=tcase((await ask(`Task status (${STAT.join("/")}): `)).trim());
+      if(STAT.includes(status))break;print(`Error: Invalid status. Choose from: ${STAT.join(", ")}.`)}
+    list.push({title,category,status});
+  }
+  print("");print("========== TASK SUMMARY REPORT ==========");
+  if(!list.length){print("No tasks to analyze.");return}
+  const pend=list.filter(t=>t.status==="Pending"),done=list.filter(t=>t.status==="Completed");
+  print(`Total tasks: ${list.length}`);print(`Number of completed tasks: ${done.length}`);
+  print(`Number of pending tasks: ${pend.length}`);
+  print(`Completion percentage: ${(done.length/list.length*100).toFixed(2)}%`);
+  print("");print("Tasks in each category:");
+  CATS.forEach(c=>print(`  ${c}: ${list.filter(t=>t.category===c).length}`));
+  print("");print("Pending Task List:");if(!pend.length)print("  (none)");
+  pend.forEach((t,i)=>print(`  ${i+1}. ${t.title} (${t.category})`));
+  print("");print("Completed Task List:");if(!done.length)print("  (none)");
+  done.forEach((t,i)=>print(`  ${i+1}. ${t.title} (${t.category})`));
+  print("=========================================");
+}
+/*PROGRAMS-END*/
+
+/* ---------- Terminal and shell ---------- */
+const $=s=>document.querySelector(s),out=$("#out"),inp=$("#inp"),pr=$("#pr");
+let pending=null,running=false,hist=[],hi=0;
+function print(s=""){const d=document.createElement("div");d.textContent=s===""?"\u00a0":s;out.append(d);out.scrollTop=out.scrollHeight}
+function ask(p){return new Promise((res,rej)=>{pr.textContent=p;pending={res,rej,p};inp.value="";inp.focus({preventScroll:true})})}
+function submit(){
+  if(!pending)return;const v=inp.value,{res,p}=pending;pending=null;
+  const d=document.createElement("div");d.textContent=p+v;d.className=running?"":"cmd";out.append(d);
+  if(!running&&v.trim()){hist.push(v);hi=hist.length}
+  inp.value="";pr.textContent="";res(v);out.scrollTop=out.scrollHeight;
+}
+inp.addEventListener("keydown",e=>{
+  if(e.key==="Enter"){submit()}
+  else if(e.key==="c"&&e.ctrlKey&&pending){
+    const {res,rej,p}=pending;pending=null;print(p+inp.value+"^C");inp.value="";pr.textContent="";
+    running?rej(new Error("INT")):res("");
+  }else if(e.key==="ArrowUp"&&!running&&hist.length){e.preventDefault();hi=Math.max(0,hi-1);inp.value=hist[hi]}
+  else if(e.key==="ArrowDown"&&!running&&hist.length){e.preventDefault();hi=Math.min(hist.length,hi+1);inp.value=hist[hi]||""}
+});
+$("#term").addEventListener("click",()=>{if(!getSelection().toString())inp.focus({preventScroll:true})});
+document.querySelectorAll("#bar button").forEach(b=>b.onclick=()=>{
+  if(pending&&!running){inp.value=b.dataset.c;submit()}else inp.focus({preventScroll:true})});
+
+async function runProgram(fn){
+  running=true;
+  try{await fn()}catch(e){print("");print(e.message==="INT"?"Program interrupted. Goodbye!":"Error: "+e.message)}
+  running=false;
+}
+async function shell(){
+  print("Project Studio terminal. Type help to see the commands.");
+  while(true){
+    const c=(await ask("$ ")).trim().replace(/\s+/g," ");
+    if(c==="")continue;
+    if(/^python3? task_manager\.py$/.test(c))await runProgram(taskManager);
+    else if(/^python3? task_summary_analyzer\.py$/.test(c))await runProgram(analyzer);
+    else if(c==="ls"){print("task_manager.py  task_summary_analyzer.py  README.md")}
+    else if(c==="clear"){out.replaceChildren()}
+    else if(c==="help"){["Commands:","  python task_manager.py           run Program 1 (menu-based task manager)","  python task_summary_analyzer.py  run Program 2 (progress report)","  ls                               list files","  clear                            clear the screen","  help                             show this help"].forEach(l=>print(l))}
+    else print(`command not found: ${c}. Type help.`);
+  }
+}
+shell();
+</script>
+</body>
+</html>

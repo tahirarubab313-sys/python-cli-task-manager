@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Project Studio: CLI Task Manager (HTML Edition)</title>
+<meta name="claude:search" content="A browser version of the Project Studio CLI Task Manager assignment. Add, search, update, delete, filter and count tasks, then analyze progress with a summary report and run built-in self-tests. Dark blue, purple and teal look. Similar to a to-do list or task tracker.">
+<style>
+:root{--bg:#eef0ff;--bg3:#efe9ff;--bg2:#dff7f3;--card:#fff;--ink:#16132e;--mute:#55597a;--line:#d6d9f2;--acc:#5b4bdb;--acc2:#0f9488;--ok:#0f766e;--bad:#b91c1c;--in:#f6f7ff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1020;--bg3:#241a54;--bg2:#0b4a52;--card:#161a38;--ink:#e8eaf8;--mute:#a3a9cc;--line:#2c3260;--acc:#a78bfa;--acc2:#5eead4;--ok:#5eead4;--bad:#fca5a5;--in:#0f1330;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1020;--bg3:#241a54;--bg2:#0b4a52;--card:#161a38;--ink:#e8eaf8;--mute:#a3a9cc;--line:#2c3260;--acc:#a78bfa;--acc2:#5eead4;--ok:#5eead4;--bad:#fca5a5;--in:#0f1330;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(135deg,var(--bg),var(--bg3) 55%,var(--bg2));color:var(--ink);font:15px/1.5 "Segoe UI",Helvetica,Arial,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:22px 16px 40px}
+h1{margin:0;font-size:clamp(26px,5vw,38px);background:linear-gradient(90deg,#818cf8,#a78bfa,#2dd4bf);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mute);margin:4px 0 16px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+nav button{background:var(--card);color:var(--ink);border:1px solid var(--line);padding:9px 16px;border-radius:999px;font:inherit;font-weight:600;cursor:pointer}
+nav button[aria-selected="true"]{background:linear-gradient(90deg,#5b4bdb,#0f9488);color:#fff;border-color:transparent}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+h2{margin:0 0 10px;font-size:18px}h3,h4{margin:14px 0 6px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);flex:1 1 160px}
+input,select{background:var(--in);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 10px;font:inherit;width:100%}
+.btn{background:linear-gradient(90deg,#5b4bdb,#0f9488);color:#fff;border:0;border-radius:9px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.del{background:#b91c1c}
+.msg{min-height:22px;margin:8px 0 0;font-weight:600}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.badge{padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--line)}
+.badge.completed{color:var(--ok);border-color:var(--ok)}.badge.pending{color:#d97706;border-color:#d97706}
+.empty{color:var(--mute);margin:8px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.stat{background:var(--in);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.stat b{display:block;font-size:26px;color:var(--acc)}.stat small{color:var(--mute)}
+.bar{height:12px;border-radius:6px;background:var(--in);border:1px solid var(--line);margin:12px 0;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#818cf8,#2dd4bf)}
+.arow{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-bottom:8px}
+@media(max-width:560px){.arow{grid-template-columns:1fr}}
+.pass{color:var(--ok);font-weight:700}.fail{color:var(--bad);font-weight:700}
+footer{color:var(--mute);font-size:13px;margin-top:18px}footer a{color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Project Studio: CLI Task Manager</h1>
+<p class="sub">HTML edition: the same two programs, now in your browser. Data lives in memory, like the Python version.</p>
+<nav role="tablist">
+<button role="tab" data-tab="tm" aria-selected="true">Task Manager</button>
+<button role="tab" data-tab="an" aria-selected="false">Summary Analyzer</button>
+<button role="tab" data-tab="ts" aria-selected="false">Self-Tests</button>
+</nav>
+
+<section id="tm" class="on">
+<div class="card"><h2>1. Add a new task</h2>
+<div class="row">
+<label>Task title<input id="aT" placeholder="e.g. Submit report"></label>
+<label>Description<input id="aD" placeholder="e.g. Finish Python assignment"></label>
+<label>Category<select id="aC"></select></label>
+<button class="btn" id="addB">Add task</button></div>
+<p class="msg" id="mAdd" aria-live="polite"></p></div>
+
+<div class="card"><h2>2. Search, update status or delete</h2>
+<div class="row">
+<label>Search by task ID or title<input id="sQ" placeholder="e.g. 1 or report"></label>
+<button class="btn" id="sB">Search</button></div>
+<p class="msg" id="mS" aria-live="polite"></p>
+<div class="row">
+<label>Task ID<input id="uId" inputmode="numeric" placeholder="e.g. 1"></label>
+<label>New status<select id="uS"></select></label>
+<button class="btn" id="uB">Update status</button>
+<button class="btn del" id="dB">Delete task</button></div>
+<p class="msg" id="mU" aria-live="polite"></p></div>
+
+<div class="card"><h2>3. Tasks</h2>
+<div class="row"><label>Display by category<select id="filter"></select></label>
+<button class="btn alt" id="allB">Show all tasks</button></div>
+<div class="grid" style="margin:12px 0">
+<div class="stat"><b id="cT">0</b><small>Total tasks</small></div>
+<div class="stat"><b id="cP">0</b><small>Pending tasks</small></div>
+<div class="stat"><b id="cC">0</b><small>Completed tasks</small></div></div>
+<div class="scroll" id="list"></div></div>
+</section>
+
+<section id="an">
+<div class="card"><h2>Task Summary and Progress Analyzer</h2>
+<p class="empty">This part works on its own. It collects its own tasks and does not use the Task Manager list.</p>
+<div class="row"><label>How many tasks do you want to analyze? (0 to 50)<input id="nN" inputmode="numeric" placeholder="e.g. 4"></label>
+<button class="btn" id="nB">Create task rows</button></div>
+<p class="msg" id="mN" aria-live="polite"></p>
+<div id="rows" style="margin-top:10px"></div>
+<button class="btn" id="gB" hidden>Generate report</button></div>
+<div class="card" id="rep" hidden></div>
+</section>
+
+<section id="ts">
+<div class="card"><h2>Self-tests</h2>
+<p class="empty">These tests run the real logic of this page right now in your browser. Nothing is marked as passed unless it was actually executed.</p>
+<button class="btn" id="tB">Run tests</button>
+<p class="msg" id="mT"></p><div class="scroll" id="tOut"></div></div>
+</section>
+
+<footer>Author: Tahira Rubab · GitHub: <a href="https://github.com/tahirarubab313-sys">tahirarubab313-sys</a> · Repository: <a href="https://github.com/tahirarubab313-sys/python-cli-task-manager">python-cli-task-manager</a> · Email: tahirarubab313@gmail.com</footer>
+</div>
+<script>
+const CATS=["Study","Work","Personal","Health"],STAT=["Pending","Completed"];
+const $=s=>document.querySelector(s);
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e};
+const say=(id,m,ok)=>{const e=$(id);e.textContent=m;e.className="msg "+(ok?"ok":"bad")};
+const opts=(sel,arr,first)=>{sel.replaceChildren();if(first)sel.append(new Option(first,first));arr.forEach(a=>sel.append(new Option(a,a)))};
+
+/* ---- logic (pure functions, also used by self-tests) ---- */
+const mk=()=>({tasks:[],next:1});
+function add(S,t,d,c){
+  if(!t.trim())return{error:"Task title cannot be empty."};
+  if(!d.trim())return{error:"Task description cannot be empty."};
+  if(!CATS.includes(c))return{error:"Invalid category selection."};
+  const k={id:S.next++,title:t.trim(),description:d.trim(),category:c,status:"Pending"};
+  S.tasks.push(k);return{task:k};
+}
+function find(S,q){q=String(q).trim();if(!q)return[];
+  return S.tasks.filter(k=>(/^\d+$/.test(q)&&k.id===+q)||k.title.toLowerCase().includes(q.toLowerCase()))}
+function parseId(v){v=String(v).trim();return /^\d+$/.test(v)?+v:null}
+function setStatus(S,id,s){const k=S.tasks.find(x=>x.id===id);
+  if(!k)return"No task found with ID "+id+".";
+  if(!STAT.includes(s))return"Invalid status selection.";k.status=s;return""}
+function del(S,id){const i=S.tasks.findIndex(x=>x.id===id);return i<0?null:S.tasks.splice(i,1)[0]}
+function count(S){const c=S.tasks.filter(k=>k.status==="Completed").length;return{total:S.tasks.length,completed:c,pending:S.tasks.length-c}}
+function analyze(list){
+  const done=list.filter(k=>k.status==="Completed"),pend=list.filter(k=>k.status==="Pending");
+  return{total:list.length,done,pend,pct:list.length?done.length/list.length*100:0,
+    cats:Object.fromEntries(CATS.map(c=>[c,list.filter(k=>k.category===c).length]))}}
+
+/* ---- Task Manager UI ---- */
+const S=mk();
+opts($("#aC"),CATS);opts($("#uS"),STAT);opts($("#filter"),CATS,"All");
+function renderTasks(list,emptyMsg){
+  const box=$("#list");box.replaceChildren();
+  if(!list.length){box.append(el("p",emptyMsg||"No tasks available. Add a task first.","empty"));return}
+  const t=el("table"),h=el("tr");
+  ["ID","Title","Description","Category","Status"].forEach(x=>h.append(el("th",x)));t.append(h);
+  list.forEach(k=>{const r=el("tr");
+    r.append(el("td",k.id),el("td",k.title),el("td",k.description),el("td",k.category));
+    const td=el("td");td.append(el("span",k.status,"badge "+k.status.toLowerCase()));r.append(td);t.append(r)});
+  box.append(t);
+}
+function refresh(){
+  const f=$("#filter").value;
+  renderTasks(f==="All"?S.tasks:S.tasks.filter(k=>k.category===f),f==="All"?undefined:"No tasks found in the "+f+" category.");
+  const c=count(S);$("#cT").textContent=c.total;$("#cP").textContent=c.pending;$("#cC").textContent=c.completed;
+}
+$("#addB").onclick=()=>{
+  const r=add(S,$("#aT").value,$("#aD").value,$("#aC").value);
+  if(r.error){say("#mAdd",r.error);return}
+  say("#mAdd","Task added successfully! (Task ID: "+r.task.id+")",true);
+  $("#aT").value="";$("#aD").value="";refresh();
+};
+$("#sB").onclick=()=>{
+  const q=$("#sQ").value.trim();
+  if(!q){say("#mS","Search text cannot be empty.");return}
+  const m=find(S,q);
+  if(!m.length){say("#mS","Task not found. No task matches “"+q+"”.");return}
+  say("#mS","Found "+m.length+" matching task(s).",true);renderTasks(m);
+};
+$("#allB").onclick=()=>{$("#filter").value="All";$("#mS").textContent="";refresh()};
+$("#filter").onchange=refresh;
+$("#uB").onclick=()=>{
+  const id=parseId($("#uId").value);
+  if(id===null){say("#mU","Task ID must be a positive whole number.");return}
+  const e=setStatus(S,id,$("#uS").value);
+  if(e){say("#mU",e);return}
+  say("#mU","Status of task "+id+" updated to "+$("#uS").value+".",true);refresh();
+};
+$("#dB").onclick=()=>{
+  const id=parseId($("#uId").value);
+  if(id===null){say("#mU","Task ID must be a positive whole number.");return}
+  const k=del(S,id);
+  if(!k){say("#mU","No task found with ID "+id+".");return}
+  say("#mU","Task "+id+" (“"+k.title+"”) deleted successfully.",true);refresh();
+};
+refresh();
+
+/* ---- Summary Analyzer UI ---- */
+function report(list){
+  const a=analyze(list),R=$("#rep");R.hidden=false;R.replaceChildren(el("h2","Task summary report"));
+  if(!a.total){R.append(el("p","No tasks to analyze.","empty"));return}
+  const g=el("div",undefined,"grid");
+  [["Total tasks",a.total],["Completed tasks",a.done.length],["Pending tasks",a.pend.length],["Completion",a.pct.toFixed(2)+"%"]]
+    .forEach(([k,v])=>{const d=el("div",undefined,"stat");d.append(el("b",v),el("small",k));g.append(d)});
+  const bar=el("div",undefined,"bar"),fill=el("i");fill.style.width=a.pct+"%";bar.append(fill);
+  R.append(g,bar,el("h4","Tasks in each category"));
+  const u=el("ul");CATS.forEach(c=>u.append(el("li",c+": "+a.cats[c])));R.append(u);
+  [["Pending task list",a.pend],["Completed task list",a.done]].forEach(([h,l])=>{
+    R.append(el("h4",h));const o=el("ol");
+    if(!l.length)o.append(el("li","(none)"));
+    l.forEach(k=>o.append(el("li",k.title+" ("+k.category+")")));R.append(o)});
+}
+$("#nB").onclick=()=>{
+  const v=$("#nN").value.trim(),rows=$("#rows");rows.replaceChildren();$("#rep").hidden=true;$("#gB").hidden=true;
+  if(!/^\d+$/.test(v)){say("#mN","Please enter a whole number (0 or more).");return}
+  const n=+v;
+  if(n>50){say("#mN","Please enter 50 or fewer tasks.");return}
+  if(n===0){say("#mN","Zero tasks entered.",true);report([]);return}
+  say("#mN","Fill in the "+n+" task(s) below, then generate the report.",true);
+  for(let i=1;i<=n;i++){
+    const r=el("div",undefined,"arow"),t=el("input"),c=el("select"),s=el("select");
+    t.placeholder="Task "+i+" title";t.setAttribute("aria-label","Task "+i+" title");opts(c,CATS);opts(s,STAT);
+    r.append(t,c,s);rows.append(r)}
+  $("#gB").hidden=false;
+};
+$("#gB").onclick=()=>{
+  const list=[],rs=[...document.querySelectorAll("#rows .arow")];
+  for(let i=0;i<rs.length;i++){
+    const [t,c,s]=rs[i].children;
+    if(!t.value.trim()){say("#mN","Task "+(i+1)+": title cannot be empty.");t.focus();return}
+    list.push({title:t.value.trim(),category:c.value,status:s.value})}
+  say("#mN","Report generated.",true);report(list);
+};
+
+/* ---- Tabs ---- */
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x===b));
+  document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===b.dataset.tab));
+});
+
+/* ---- Self-tests ---- */
+const tests=[
+ ["Add a valid task","ID 1, status Pending",()=>{const s=mk(),r=add(s,"A","B","Study");return r.task&&r.task.id===1&&r.task.status==="Pending"}],
+ ["Empty title rejected","error message",()=>!!add(mk(),"  ","B","Study").error],
+ ["Empty description rejected","error message",()=>!!add(mk(),"A","","Study").error],
+ ["Invalid category rejected","error message",()=>!!add(mk(),"A","B","Hobby").error],
+ ["Empty list","0 tasks, 0/0/0 counts",()=>{const c=count(mk());return c.total===0&&c.pending===0&&c.completed===0}],
+ ["Search by ID and title","1 match each; none for unknown",()=>{const s=mk();add(s,"Submit report","x","Work");return find(s,"1").length===1&&find(s,"REPORT").length===1&&find(s,"99").length===0}],
+ ["Update status","valid works; invalid ID and status rejected",()=>{const s=mk();add(s,"A","b","Study");return setStatus(s,1,"Completed")===""&&s.tasks[0].status==="Completed"&&!!setStatus(s,9,"Pending")&&!!setStatus(s,1,"Done")}],
+ ["Delete a task","existing removed; unknown returns null",()=>{const s=mk();add(s,"A","b","Study");return del(s,1).title==="A"&&del(s,1)===null&&s.tasks.length===0}],
+ ["Unique IDs","1, 2, then 3 after a delete",()=>{const s=mk();add(s,"A","b","Study");add(s,"B","b","Work");del(s,1);return add(s,"C","c","Health").task.id===3}],
+ ["Count tasks","3 total, 2 pending, 1 completed",()=>{const s=mk();["Study","Work","Health"].forEach(c=>add(s,"t","d",c));setStatus(s,1,"Completed");const c=count(s);return c.total===3&&c.pending===2&&c.completed===1}],
+ ["Analyzer: zero tasks","total 0, 0%",()=>{const a=analyze([]);return a.total===0&&a.pct===0}],
+ ["Analyzer: all completed","100%",()=>analyze([{category:"Study",status:"Completed"},{category:"Work",status:"Completed"}]).pct===100],
+ ["Analyzer: all pending","0%",()=>analyze([{category:"Study",status:"Pending"}]).pct===0],
+ ["Analyzer: mixture","50%",()=>analyze([{category:"Study",status:"Pending"},{category:"Work",status:"Completed"}]).pct===50],
+ ["Analyzer: same category","Study: 3, Work: 0",()=>{const a=analyze([1,2,3].map(()=>({category:"Study",status:"Pending"})));return a.cats.Study===3&&a.cats.Work===0}]
+];
+$("#tB").onclick=()=>{
+  const out=$("#tOut");out.replaceChildren();
+  const t=el("table"),h=el("tr");["#","Test","Expected","Result"].forEach(x=>h.append(el("th",x)));t.append(h);
+  let p=0;
+  tests.forEach(([n,e,f],i)=>{let ok=false;try{ok=!!f()}catch(x){ok=false}
+    if(ok)p++;const r=el("tr");r.append(el("td",i+1),el("td",n),el("td",e),el("td",ok?"Pass":"Fail",ok?"pass":"fail"));t.append(r)});
+  out.append(t);say("#mT",p+" of "+tests.length+" tests passed.",p===tests.length);
+};
+</script>
+</body>
+</html>
